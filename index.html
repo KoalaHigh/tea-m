@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>茶葉管理</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&family=Noto+Sans+TC:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg: #f4efe6;
+  --surface: #fdfaf4;
+  --surface2: #ede8dc;
+  --border: #d0c4a8;
+  --text: #2a2016;
+  --muted: #7a6b52;
+  --accent: #4e6e3e;
+  --accent-dk: #344a29;
+  --gold: #b8902a;
+  --gold-lt: #edd98a;
+  --danger: #a83232;
+  --r: 14px;
+  --header-h: 56px;
+  --footer-h: 60px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: 'Noto Sans TC', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+/* ── HEADER ── */
+.app-header {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  height: var(--header-h);
+  background: var(--accent-dk);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 16px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+}
+.app-header .title {
+  font-family: 'Noto Serif TC', serif;
+  font-size: 1.1rem; font-weight: 700;
+  color: var(--gold-lt);
+  letter-spacing: 0.06em;
+}
+.back-btn {
+  display: none;
+  background: rgba(255,255,255,0.15);
+  border: none; border-radius: 8px;
+  color: #fff; font-size: 0.9rem;
+  padding: 7px 14px; cursor: pointer;
+  font-family: 'Noto Sans TC', sans-serif;
+  transition: background 0.15s;
+}
+.back-btn:active { background: rgba(255,255,255,0.3); }
+.header-right { font-size: 0.75rem; color: rgba(255,255,255,0.5); min-width: 60px; text-align: right; }
+
+/* ── PAGES ── */
+.page { display: none; padding-top: var(--header-h); padding-bottom: 20px; min-height: 100vh; }
+.page.active { display: block; }
+
+/* ── HOME GRID ── */
+#page-home {
+  display: none;
+  padding-top: var(--header-h);
+  min-height: 100vh;
+  background: var(--bg);
+}
+#page-home.active { display: flex; flex-direction: column; }
+
+.home-hero {
+  padding: 24px 20px 16px;
+  text-align: center;
+}
+.home-hero .sub { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+
+.home-stats {
+  display: grid; grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px; padding: 0 16px 20px;
+}
+.home-stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 8px;
+  text-align: center;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.home-stat .n { font-size: 1.4rem; font-weight: 700; color: var(--accent-dk); font-family: 'Noto Serif TC', serif; }
+.home-stat .l { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+
+/* 3×2 + 1 bottom grid */
+.menu-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+  padding: 0 16px;
+  flex: 1;
+}
+.menu-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 8px;
+  padding: 18px 8px;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s, background 0.12s;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  min-height: 96px;
+  position: relative;
+  overflow: hidden;
+}
+.menu-btn::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.menu-btn:active::before { opacity: 0.08; }
+.menu-btn:active { transform: scale(0.96); }
+.menu-btn .icon { font-size: 1.8rem; z-index: 1; }
+.menu-btn .label { font-size: 0.82rem; font-weight: 500; color: var(--text); text-align: center; line-height: 1.3; z-index: 1; }
+.menu-btn.accent-btn { background: var(--accent-dk); border-color: var(--accent-dk); }
+.menu-btn.accent-btn .label { color: #fff; }
+.menu-btn.gold-btn { background: var(--gold); border-color: var(--gold); }
+.menu-btn.gold-btn .label { color: #fff; }
+
+.menu-bottom {
+  padding: 12px 16px 28px;
+}
+.menu-export-btn {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  display: flex; align-items: center; justify-content: center;
+  gap: 10px; padding: 16px;
+  cursor: pointer;
+  font-family: 'Noto Sans TC', sans-serif;
+  font-size: 0.9rem; font-weight: 500;
+  color: var(--muted);
+  transition: background 0.12s;
+}
+.menu-export-btn:active { background: var(--border); }
+.menu-export-btn .icon { font-size: 1.3rem; }
+
+/* ── PAGE CONTENT ── */
+.page-body { padding: 16px; }
+.page-title {
+  font-family: 'Noto Serif TC', serif;
+  font-size: 1.15rem; font-weight: 700;
+  color: var(--accent-dk);
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--border);
+}
+
+/* ── CARDS ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+}
+.card-title { font-size: 0.95rem; font-weight: 700; color: var(--accent-dk); margin-bottom: 12px; }
+
+/* ── FORM ── */
+.fg { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.fg label { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+input, select, textarea {
+  font-family: 'Noto Sans TC', sans-serif;
+  font-size: 1rem; /* bigger for mobile touch */
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface2);
+  color: var(--text);
+  outline: none;
+  width: 100%;
+  transition: border 0.15s;
+  -webkit-appearance: none;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  background: #fff;
+}
+textarea { resize: vertical; min-height: 72px; }
+
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+/* ── BUTTONS ── */
+.btn {
+  font-family: 'Noto Sans TC', sans-serif;
+  font-size: 0.95rem; font-weight: 500;
+  padding: 12px 20px;
+  border: none; border-radius: 10px;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.1s;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn:active { transform: scale(0.96); opacity: 0.85; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-full { width: 100%; }
+.btn-sm { font-size: 0.8rem; padding: 7px 12px; border-radius: 7px; }
+.btn-row { display: flex; gap: 10px; }
+
+/* ── TOGGLE ── */
+.toggle-bar { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.toggle-bar button {
+  flex: 1; background: var(--surface2); border: none;
+  padding: 10px 4px; font-size: 0.85rem;
+  cursor: pointer; color: var(--muted);
+  font-family: 'Noto Sans TC', sans-serif;
+  transition: background 0.12s;
+}
+.toggle-bar button.active { background: var(--accent); color: #fff; font-weight: 500; }
+
+/* ── INFO BOX ── */
+.info-box {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 12px;
+  font-size: 0.82rem; color: var(--muted);
+  margin-bottom: 12px; display: none;
+}
+.info-box.show { display: block; }
+.warn-box {
+  background: #fff8e8; border: 1px solid var(--gold-lt);
+  border-radius: 8px; padding: 10px 12px;
+  font-size: 0.82rem; color: #7a5200;
+  margin-bottom: 12px;
+}
+
+/* ── PRICE ROW ── */
+.price-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.price-item { display: flex; flex-direction: column; gap: 3px; }
+.price-item label { font-size: 0.75rem; color: var(--muted); }
+
+/* ── TABLE ── */
+.table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+table { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 480px; }
+thead th { background: var(--accent-dk); color: #fff; padding: 9px 10px; text-align: left; white-space: nowrap; font-weight: 500; }
+tbody tr { border-bottom: 1px solid var(--border); }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:active { background: var(--surface2); }
+td { padding: 8px 10px; vertical-align: middle; }
+
+/* ── STATS ── */
+.stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+.stat-card .l { font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+.stat-card .v { font-size: 1.3rem; font-weight: 700; color: var(--accent-dk); font-family: 'Noto Serif TC', serif; }
+
+/* ── BADGE ── */
+.badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 0.75rem; font-weight: 500; }
+.badge-gold { background: #fdf0c0; color: #7a5c00; }
+.badge-red { background: #fde8e8; color: #7a2020; }
+.tag { display: inline-block; background: var(--gold-lt); color: var(--accent-dk); border-radius: 4px; padding: 1px 6px; font-size: 0.75rem; }
+
+/* ── FILTER BAR ── */
+.filter-bar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 12px; margin-bottom: 12px; }
+.filter-bar .row2 { margin-bottom: 8px; }
+
+/* ── CONVERT HINT ── */
+.hint { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
+
+/* ── EMPTY ── */
+.empty-msg { text-align: center; color: var(--muted); padding: 28px 16px; font-size: 0.88rem; }
+
+/* ── MODE TABS ── */
+.mode-tabs { display: flex; gap: 0; margin-bottom: 14px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.mode-tab { flex: 1; padding: 12px 4px; background: var(--surface2); border: none; font-family: 'Noto Sans TC', sans-serif; font-size: 0.82rem; color: var(--muted); cursor: pointer; text-align: center; transition: background 0.12s; }
+.mode-tab.active { background: var(--accent-dk); color: #fff; font-weight: 500; }
+
+/* ── TOAST ── */
+#toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--accent-dk); color: #fff;
+  padding: 11px 22px; border-radius: 24px;
+  font-size: 0.9rem; white-space: nowrap;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.25);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.25s; z-index: 9999;
+}
+#toast.show { opacity: 1; }
+
+/* ── SEP ── */
+.sep { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+
+/* ── CUSTOMER DETAIL ── */
+
+/* ── MODAL ── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 500;
+  background: rgba(0,0,0,0.5);
+  overflow-y: auto; padding: 70px 14px 24px;
+}
+.modal-overlay.show { display: block; }
+.modal-box {
+  background: var(--surface);
+  border-radius: var(--r);
+  padding: 20px 18px;
+  max-width: 480px; margin: auto;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+}
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px; padding-bottom: 12px;
+  border-bottom: 2px solid var(--border);
+}
+.modal-title { font-family: 'Noto Serif TC', serif; font-size: 1rem; font-weight: 700; color: var(--accent-dk); }
+.modal-close { background: none; border: none; font-size: 1.3rem; cursor: pointer; color: var(--muted); padding: 2px 6px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="app-header">
+  <button class="back-btn" id="back-btn" onclick="goHome()">← 返回</button>
+  <div class="title" id="header-title">☕ 茶葉管理</div>
+  <div class="header-right" id="header-right"></div>
+</div>
+
+<!-- ════════════════════════════
+     HOME
+════════════════════════════ -->
+<div id="page-home" class="active">
+  <div class="home-hero">
+    <div class="home-stats">
+      <div class="home-stat"><div class="n" id="hs-inv">—</div><div class="l">庫存品項</div></div>
+      <div class="home-stat"><div class="n" id="hs-sales">—</div><div class="l">銷售筆數</div></div>
+      <div class="home-stat"><div class="n" id="hs-cust">—</div><div class="l">客人數</div></div>
+    </div>
+  </div>
+
+  <div class="menu-grid">
+    <button class="menu-btn accent-btn" onclick="goPage('page-inv-add')">
+      <span class="icon">＋</span>
+      <span class="label">庫存登錄</span>
+    </button>
+    <button class="menu-btn" onclick="goPage('page-inv-view')">
+      <span class="icon">📦</span>
+      <span class="label">庫存查詢</span>
+    </button>
+    <button class="menu-btn gold-btn" onclick="goPage('page-sale')">
+      <span class="icon">💰</span>
+      <span class="label">新增銷售</span>
+    </button>
+    <button class="menu-btn" onclick="goPage('page-cust-add')">
+      <span class="icon">👤</span>
+      <span class="label">新增客人</span>
+    </button>
+    <button class="menu-btn" onclick="goPage('page-cust-view')">
+      <span class="icon">📋</span>
+      <span class="label">客人名單</span>
+    </button>
+    <button class="menu-btn" onclick="goPage('page-income')">
+      <span class="icon">📊</span>
+      <span class="label">收入統計</span>
+    </button>
+  </div>
+
+  <div class="menu-bottom">
+    <button class="menu-export-btn" onclick="goPage('page-export')">
+      <span class="icon">📁</span>
+      <span>匯出 / 匯入 / 寄信</span>
+    </button>
+  </div>
+</div>
+
+<!-- ════════════════════════════
+     庫存登錄
+════════════════════════════ -->
+<div id="page-inv-add" class="page">
+<div class="page-body">
+  <div class="page-title">📦 庫存登錄</div>
+
+  <div class="card">
+    <div class="row2">
+      <div class="fg"><label>年份</label><input type="number" id="inv-year" placeholder="2024" min="1900" max="2100"></div>
+      <div class="fg"><label>製作節氣</label>
+        <select id="inv-solar">
+          <option value="">選擇節氣</option>
+          <option>立春</option><option>雨水</option><option>驚蟄</option><option>春分</option>
+          <option>清明</option><option>穀雨</option><option>立夏</option><option>小滿</option>
+          <option>芒種</option><option>夏至</option><option>小暑</option><option>大暑</option>
+          <option>立秋</option><option>處暑</option><option>白露</option><option>秋分</option>
+          <option>寒露</option><option>霜降</option><option>立冬</option><option>小雪</option>
+          <option>大雪</option><option>冬至</option><option>小寒</option><option>大寒</option>
+          <option>其他</option>
+        </select>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="fg"><label>茶葉品種</label><input type="text" id="inv-species" placeholder="烏龍、紅茶…"></div>
+      <div class="fg"><label>茶葉品名 *</label><input type="text" id="inv-name" placeholder="品名"></div>
+    </div>
+    <div class="fg">
+      <label>庫存量</label>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="number" id="inv-stock-val" placeholder="數量" min="0" step="0.1" style="flex:1;min-width:0;" oninput="updateInvConvert()">
+        <div class="toggle-bar" style="flex-shrink:0;width:120px;">
+          <button class="active" id="inv-unit-g" onclick="setInvUnit('g')">公克</button>
+          <button id="inv-unit-jin" onclick="setInvUnit('jin')">斤</button>
+        </div>
+      </div>
+      <div class="hint" id="inv-stock-convert"></div>
+    </div>
+
+    <div class="sep"></div>
+    <div class="card-title" style="margin-bottom:10px;">💴 售價設定</div>
+    <div class="price-grid">
+      <div class="price-item"><label>1斤 (600g)</label><input type="number" id="price-jin" placeholder="元"></div>
+      <div class="price-item"><label>100公克</label><input type="number" id="price-100g" placeholder="元"></div>
+      <div class="price-item"><label>10公克</label><input type="number" id="price-10g" placeholder="元"></div>
+      <div class="price-item"><label>1公克</label><input type="number" id="price-1g" placeholder="元" step="0.1"></div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-primary btn-full" onclick="addInventory()">✅ 新增庫存</button>
+    <button class="btn btn-secondary" onclick="clearInvForm()">清除</button>
+  </div>
+</div>
+</div>
+
+<!-- ════════════════════════════
+     庫存查詢
+════════════════════════════ -->
+<div id="page-inv-view" class="page">
+<div class="page-body">
+  <div class="page-title">🔍 庫存查詢</div>
+
+  <div class="filter-bar">
+    <div class="row2" style="margin-bottom:8px;">
+      <div class="fg" style="margin:0;"><label>年份</label><select id="filter-year"><option value="">全部</option></select></div>
+      <div class="fg" style="margin:0;"><label>節氣</label><select id="filter-solar"><option value="">全部</option></select></div>
+    </div>
+    <div class="row2" style="margin-bottom:8px;">
+      <div class="fg" style="margin:0;"><label>品種</label><select id="filter-species"><option value="">全部</option></select></div>
+      <div class="fg" style="margin:0;"><label>品名</label><input type="text" id="filter-name" placeholder="搜尋…" oninput="renderInventoryTable()"></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn btn-primary btn-sm" onclick="renderInventoryTable()">搜尋</button>
+      <button class="btn btn-secondary btn-sm" onclick="clearInventoryFilter()">清除</button>
+      <div class="toggle-bar" style="margin-left:auto;width:150px;flex-shrink:0;">
+        <button class="active" id="view-unit-g" onclick="setViewUnit('g')">公克</button>
+        <button id="view-unit-jin" onclick="setViewUnit('jin')">斤</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>品名</th><th>品種</th><th>年份</th><th>節氣</th><th>庫存</th><th>斤價</th><th>100g</th><th>10g</th><th>1g</th><th>操作</th></tr></thead>
+      <tbody id="inv-tbody"></tbody>
+    </table>
+  </div>
+  <div id="inv-empty" class="empty-msg" style="display:none;">目前無庫存資料</div>
+</div>
+</div>
+
+<!-- ════════════════════════════
+     新增銷售
+════════════════════════════ -->
+<div id="page-sale" class="page">
+<div class="page-body">
+  <div class="page-title">💰 販售登錄</div>
+
+  <div class="card">
+    <div class="fg"><label>販售時間</label><input type="datetime-local" id="sale-time"></div>
+    <div class="fg">
+      <label>客人（可選）</label>
+      <input type="text" id="sale-customer" placeholder="姓名或選擇" list="customer-datalist">
+      <datalist id="customer-datalist"></datalist>
+    </div>
+  </div>
+
+  <div class="mode-tabs">
+    <button class="mode-tab active" id="mode-btn-auto" onclick="setSaleMode('auto')">📋 庫存自動計價</button>
+    <button class="mode-tab" id="mode-btn-manual" onclick="setSaleMode('manual')">✏️ 手動輸入</button>
+  </div>
+
+  <!-- 自動模式 -->
+  <div id="sale-mode-auto">
+    <div class="card">
+      <div class="fg"><label>茶葉品名</label>
+        <select id="sale-tea" onchange="onSaleTeaChange()">
+          <option value="">── 選擇茶品 ──</option>
+        </select>
+      </div>
+      <div class="info-box" id="sale-tea-info">
+        <div id="sale-tea-detail"></div>
+      </div>
+      <div class="fg"><label>計價單位（決定單克單價）</label>
+        <select id="sale-unit" onchange="calcSalePrice()">
+          <option value="">── 選擇單位 ──</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>販售量</label>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="number" id="sale-qty" placeholder="數量" min="0" step="0.1" oninput="calcSalePrice()" style="flex:1;min-width:0;">
+          <div class="toggle-bar" style="flex-shrink:0;width:110px;">
+            <button class="active" id="auto-qty-unit-g" onclick="setAutoQtyUnit('g')">公克</button>
+            <button id="auto-qty-unit-jin" onclick="setAutoQtyUnit('jin')">斤</button>
+          </div>
+        </div>
+        <div class="hint" id="sale-qty-convert"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="fg"><label>定價金額（自動）</label>
+        <input type="text" id="sale-price-base" readonly style="background:var(--surface2);color:var(--muted);" placeholder="自動計算"></div>
+      <div class="fg"><label>折扣金額（從定價扣除）</label>
+        <input type="number" id="sale-discount" placeholder="輸入折扣金額" min="0" step="1" oninput="calcSalePrice()"></div>
+      <div class="fg"><label>實際銷售金額</label>
+        <input type="text" id="sale-price" readonly style="background:var(--gold-lt);font-weight:700;color:var(--accent-dk);font-size:1.1rem;" placeholder="金額"></div>
+    </div>
+  </div>
+
+  <!-- 手動模式 -->
+  <div id="sale-mode-manual" style="display:none;">
+    <div class="card">
+      <div class="fg"><label>茶葉品名（從庫存選取）</label>
+        <select id="sale-manual-tea" onchange="onManualTeaChange()">
+          <option value="">── 選擇茶品 ──</option>
+        </select>
+      </div>
+      <div class="info-box" id="sale-manual-tea-info">
+        <div id="sale-manual-tea-detail"></div>
+      </div>
+      <div class="fg">
+        <label>販售量</label>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="number" id="sale-manual-qty" placeholder="數量" min="0" step="0.1" oninput="calcManualConvert()" style="flex:1;min-width:0;">
+          <div class="toggle-bar" style="flex-shrink:0;width:110px;">
+            <button class="active" id="manual-unit-g" onclick="setManualUnit('g')">公克</button>
+            <button id="manual-unit-jin" onclick="setManualUnit('jin')">斤</button>
+          </div>
+        </div>
+        <div class="hint" id="manual-g-convert"></div>
+      </div>
+      <div class="fg"><label>銷售金額</label>
+        <input type="number" id="sale-manual-price" placeholder="元" min="0" step="1"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="fg" style="margin:0;"><label>備註（選填）</label>
+      <textarea id="sale-note" placeholder="特殊說明…"></textarea></div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-primary btn-full" onclick="addSale()">✅ 新增銷售記錄</button>
+    <button class="btn btn-secondary" onclick="clearSaleForm()">清除</button>
+  </div>
+</div>
+</div>
+
+<!-- ════════════════════════════
+     新增客人
+════════════════════════════ -->
+<div id="page-cust-add" class="page">
+<div class="page-body">
+  <div class="page-title">👤 新增客人</div>
+  <div class="card">
+    <div class="fg"><label>姓名 *</label><input type="text" id="cust-name" placeholder="必填"></div>
+    <div class="row2">
+      <div class="fg"><label>電話</label><input type="tel" id="cust-phone" placeholder="選填"></div>
+      <div class="fg"><label>Email</label><input type="email" id="cust-email" placeholder="選填"></div>
+    </div>
+    <div class="fg"><label>其他聯絡方式</label><input type="text" id="cust-other" placeholder="LINE / IG…"></div>
+    <div class="fg"><label>備註</label><textarea id="cust-note" placeholder="選填"></textarea></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-primary btn-full" onclick="addCustomer()">✅ 新增客人</button>
+    <button class="btn btn-secondary" onclick="clearCustForm()">清除</button>
+  </div>
+</div>
+</div>
+
+<!-- ════════════════════════════
+     客人名單
+════════════════════════════ -->
+<div id="page-cust-view" class="page">
+<div class="page-body">
+  <div class="page-title">📋 客人名單</div>
+  <div class="filter-bar">
+    <div class="fg" style="margin:0;"><label>搜尋姓名</label>
+      <input type="text" id="cust-search" placeholder="輸入關鍵字…" oninput="renderCustomerTable()"></div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>姓名</th><th>電話</th><th>累計</th><th>備註</th><th>操作</th></tr></thead>
+      <tbody id="cust-tbody"></tbody>
+    </table>
+  </div>
+  <div id="cust-empty" class="empty-msg" style="display:none;">目前無客人資料</div>
+
+  <div id="cust-detail" style="margin-top:16px; display:none;">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; padding-bottom:10px; border-bottom:2px solid var(--border);">
+      <div class="page-title" id="cust-detail-title" style="font-size:1rem; margin:0; border:none; padding:0;"></div>
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('cust-detail').style.display='none'">✕ 關閉</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>時間</th><th>茶品</th><th>數量</th><th>金額</th><th>備註</th></tr></thead>
+        <tbody id="cust-detail-tbody"></tbody>
+      </table>
+    </div>
+    <div id="cust-detail-total" style="text-align:right;margin-top:10px;font-weight:700;color:var(--accent-dk);font-size:0.95rem;"></div>
+  </div>
+</div>
+</div>
+
+<!-- ════════════════════════════
+     收入統計
+════════════════════════════ -->
+<div id="page-income" class="page">
+<div class="page-body">
+  <div class="page-title">📊 收入統計</div>
+  <div class="filter-bar">
+    <div class="row2" style="margin-bottom:8px;">
+      <div class="fg" style="margin:0;"><label>年份</label><select id="inc-year"><option value="">全部</option></select></div>
+      <div class="fg" style="margin:0;"><label>月份</label>
+        <select id="inc-month">
+          <option value="">全部</option>
+          <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+          <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+          <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
+          <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+        </select>
+      </div>
+    </div>
+    <div class="fg" style="margin-bottom:8px;"><label>茶品</label><select id="inc-tea"><option value="">全部</option></select></div>
+    <div class="btn-row">
+      <button class="btn btn-primary btn-sm" onclick="renderIncome()">查詢</button>
+      <button class="btn btn-secondary btn-sm" onclick="clearIncomeFilter()">清除</button>
+    </div>
+  </div>
+
+  <div class="stats-row" id="income-stats"></div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>時間</th><th>客人</th><th>茶品</th><th>數量</th><th>金額</th><th>折扣</th><th>備註</th></tr></thead>
+      <tbody id="income-tbody"></tbody>
+    </table>
+  </div>
+  <div id="income-empty" class="empty-msg" style="display:none;">目前無銷售資料</div>
+</div>
+</div>
+
+<!-- ════════════════════════════
+     匯出匯入
+════════════════════════════ -->
+<div id="page-export" class="page">
+<div class="page-body">
+  <div class="page-title">📁 匯出 / 匯入</div>
+
+  <div class="card">
+    <div class="card-title">📤 匯出 Excel</div>
+    <p style="font-size:0.85rem;color:var(--muted);margin-bottom:14px;">匯出庫存、銷售記錄、客人名單三個工作表。</p>
+    <button class="btn btn-primary btn-full" onclick="exportExcel()">⬇ 下載 Excel</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">✉️ 以信件寄出</div>
+    <p style="font-size:0.85rem;color:var(--muted);margin-bottom:12px;">下載 Excel 後，開啟郵件程式帶入收件人，手動附加檔案寄出。</p>
+    <div class="fg"><label>收件人 Email</label><input type="email" id="mail-to" placeholder="收件人信箱"></div>
+    <div class="fg"><label>主旨</label><input type="text" id="mail-subject" value="茶葉庫存與銷售資料"></div>
+    <div class="fg"><label>內文</label><textarea id="mail-body">您好，請參閱附件中的茶葉庫存與銷售記錄 Excel 檔案。</textarea></div>
+    <button class="btn btn-primary btn-full" onclick="sendMail()">✉ 下載並開啟郵件程式</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📥 匯入 Excel</div>
+    <div class="warn-box">⚠️ 取代模式會清除所有現有資料，請先備份。</div>
+    <div class="fg"><label>選擇 Excel 檔案</label>
+      <input type="file" id="import-file" accept=".xlsx"></div>
+    <div class="fg"><label>匯入模式</label>
+      <div class="toggle-bar">
+        <button class="active" id="import-mode-merge" onclick="setImportMode('merge')">合併（依ID去重）</button>
+        <button id="import-mode-replace" onclick="setImportMode('replace')">取代全部</button>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="importExcel()" style="margin-top:4px;">📥 匯入資料</button>
+    <div id="import-result" style="margin-top:10px;font-size:0.85rem;"></div>
+  </div>
+</div>
+</div>
+
+<!-- 庫存編輯 Modal -->
+<div id="inv-edit-modal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">✏️ 編輯庫存資料</div>
+      <button class="modal-close" onclick="closeInvEditModal()">✕</button>
+    </div>
+    <input type="hidden" id="edit-inv-id">
+    <div class="row2">
+      <div class="fg"><label>年份</label><input type="number" id="edit-inv-year" placeholder="2024" min="1900" max="2100"></div>
+      <div class="fg"><label>製作節氣</label>
+        <select id="edit-inv-solar">
+          <option value="">選擇節氣</option>
+          <option>立春</option><option>雨水</option><option>驚蟄</option><option>春分</option>
+          <option>清明</option><option>穀雨</option><option>立夏</option><option>小滿</option>
+          <option>芒種</option><option>夏至</option><option>小暑</option><option>大暑</option>
+          <option>立秋</option><option>處暑</option><option>白露</option><option>秋分</option>
+          <option>寒露</option><option>霜降</option><option>立冬</option><option>小雪</option>
+          <option>大雪</option><option>冬至</option><option>小寒</option><option>大寒</option>
+          <option>其他</option>
+        </select>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="fg"><label>茶葉品種</label><input type="text" id="edit-inv-species" placeholder="烏龍、紅茶…"></div>
+      <div class="fg"><label>茶葉品名 *</label><input type="text" id="edit-inv-name" placeholder="品名"></div>
+    </div>
+    <div class="fg">
+      <label>庫存量</label>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="number" id="edit-inv-stock-val" placeholder="數量" min="0" step="0.1" style="flex:1;min-width:0;" oninput="updateEditInvConvert()">
+        <div class="toggle-bar" style="flex-shrink:0;width:120px;">
+          <button class="active" id="edit-inv-unit-g" onclick="setEditInvUnit('g')">公克</button>
+          <button id="edit-inv-unit-jin" onclick="setEditInvUnit('jin')">斤</button>
+        </div>
+      </div>
+      <div class="hint" id="edit-inv-convert"></div>
+    </div>
+    <div style="font-size:0.8rem;color:var(--accent);font-weight:600;margin-bottom:8px;">💴 售價設定</div>
+    <div class="price-grid">
+      <div class="price-item"><label>1斤 (600g)</label><input type="number" id="edit-price-jin" placeholder="元"></div>
+      <div class="price-item"><label>100公克</label><input type="number" id="edit-price-100g" placeholder="元"></div>
+      <div class="price-item"><label>10公克</label><input type="number" id="edit-price-10g" placeholder="元"></div>
+      <div class="price-item"><label>1公克</label><input type="number" id="edit-price-1g" placeholder="元" step="0.1"></div>
+    </div>
+    <div class="btn-row" style="margin-top:4px;">
+      <button class="btn btn-primary btn-full" onclick="saveInvEdit()">💾 儲存變更</button>
+      <button class="btn btn-secondary" onclick="closeInvEditModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 客人編輯 Modal -->
+<div id="cust-edit-modal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">✏️ 編輯客人資訊</div>
+      <button class="modal-close" onclick="closeCustEditModal()">✕</button>
+    </div>
+    <input type="hidden" id="edit-cust-id">
+    <div class="fg"><label>姓名 *</label><input type="text" id="edit-cust-name" placeholder="必填"></div>
+    <div class="row2">
+      <div class="fg"><label>電話</label><input type="tel" id="edit-cust-phone" placeholder="選填"></div>
+      <div class="fg"><label>Email</label><input type="email" id="edit-cust-email" placeholder="選填"></div>
+    </div>
+    <div class="fg"><label>其他聯絡方式</label><input type="text" id="edit-cust-other" placeholder="LINE / IG…"></div>
+    <div class="fg"><label>備註</label><textarea id="edit-cust-note" placeholder="選填"></textarea></div>
+    <div class="btn-row" style="margin-top:4px;">
+      <button class="btn btn-primary btn-full" onclick="saveCustEdit()">💾 儲存變更</button>
+      <button class="btn btn-secondary" onclick="closeCustEditModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════
+// DB
+// ══════════════════════════════
+let db = { inventory: [], customers: [], sales: [] };
+function loadDB() { try { const r = localStorage.getItem('tea_db'); if (r) db = JSON.parse(r); } catch(e){} }
+function saveDB() { localStorage.setItem('tea_db', JSON.stringify(db)); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+// ══════════════════════════════
+// TOAST
+// ══════════════════════════════
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ══════════════════════════════
+// NAV
+// ══════════════════════════════
+const pageTitles = {
+  'page-inv-add': '庫存登錄',
+  'page-inv-view': '庫存查詢',
+  'page-sale': '新增銷售',
+  'page-cust-add': '新增客人',
+  'page-cust-view': '客人名單',
+  'page-income': '收入統計',
+  'page-export': '匯出匯入'
+};
+function goHome() {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-home').classList.add('active');
+  document.getElementById('back-btn').style.display = 'none';
+  document.getElementById('header-title').textContent = '☕ 茶葉管理';
+  document.getElementById('header-right').textContent = '';
+  updateHomeStats();
+  window.scrollTo(0,0);
+}
+function goPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-home').classList.remove('active');
+  document.getElementById(id).classList.add('active');
+  document.getElementById('back-btn').style.display = 'flex';
+  document.getElementById('header-title').textContent = pageTitles[id] || '';
+  window.scrollTo(0,0);
+  if (id === 'page-inv-view') { populateFilters(); renderInventoryTable(); }
+  if (id === 'page-sale') { populateSaleDropdowns(); setSaleNow(); }
+  if (id === 'page-cust-view') { renderCustomerTable(); document.getElementById('cust-detail').style.display = 'none'; }
+  if (id === 'page-income') { populateIncomeFilters(); renderIncome(); }
+}
+function updateHomeStats() {
+  document.getElementById('hs-inv').textContent = db.inventory.length;
+  document.getElementById('hs-sales').textContent = db.sales.length;
+  document.getElementById('hs-cust').textContent = db.customers.length;
+}
+
+// ══════════════════════════════
+// UNIT HELPERS
+// ══════════════════════════════
+let invUnit = 'g', viewUnit = 'g';
+function gToDisplay(g, unit) {
+  return unit === 'jin' ? (g/600).toFixed(3) + ' 斤' : g + ' 公克';
+}
+function setInvUnit(u) {
+  invUnit = u;
+  document.getElementById('inv-unit-g').classList.toggle('active', u==='g');
+  document.getElementById('inv-unit-jin').classList.toggle('active', u==='jin');
+  updateInvConvert();
+}
+function setViewUnit(u) {
+  viewUnit = u;
+  document.getElementById('view-unit-g').classList.toggle('active', u==='g');
+  document.getElementById('view-unit-jin').classList.toggle('active', u==='jin');
+  renderInventoryTable();
+}
+function updateInvConvert() {
+  const val = parseFloat(document.getElementById('inv-stock-val').value) || 0;
+  const el = document.getElementById('inv-stock-convert');
+  if (!val) { el.textContent = ''; return; }
+  el.textContent = invUnit === 'g' ? `= ${(val/600).toFixed(3)} 斤` : `= ${(val*600).toFixed(0)} 公克`;
+}
+
+// ══════════════════════════════
+// INVENTORY
+// ══════════════════════════════
+function addInventory() {
+  const name = document.getElementById('inv-name').value.trim();
+  const stockVal = parseFloat(document.getElementById('inv-stock-val').value);
+  if (!name) { toast('請填寫茶葉品名'); return; }
+  if (isNaN(stockVal) || stockVal < 0) { toast('請填寫有效庫存量'); return; }
+  const stockG = invUnit === 'g' ? stockVal : stockVal * 600;
+  db.inventory.push({
+    id: uid(),
+    year: document.getElementById('inv-year').value.trim(),
+    solar: document.getElementById('inv-solar').value,
+    species: document.getElementById('inv-species').value.trim(),
+    name, stockG,
+    priceJin: parseFloat(document.getElementById('price-jin').value) || null,
+    price100g: parseFloat(document.getElementById('price-100g').value) || null,
+    price10g: parseFloat(document.getElementById('price-10g').value) || null,
+    price1g: parseFloat(document.getElementById('price-1g').value) || null,
+  });
+  saveDB();
+  toast('✅ 庫存已新增：' + name);
+  clearInvForm();
+}
+function clearInvForm() {
+  ['inv-year','inv-stock-val','inv-species','inv-name','price-jin','price-100g','price-10g','price-1g'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('inv-solar').value = '';
+  document.getElementById('inv-stock-convert').textContent = '';
+}
+function deleteInventory(id) {
+  if (!confirm('確定刪除此庫存？')) return;
+  db.inventory = db.inventory.filter(i => i.id !== id);
+  saveDB(); renderInventoryTable(); toast('已刪除');
+}
+function populateFilters() {
+  const years = [...new Set(db.inventory.map(i => i.year).filter(Boolean))].sort();
+  const solars = [...new Set(db.inventory.map(i => i.solar).filter(Boolean))];
+  const sps = [...new Set(db.inventory.map(i => i.species).filter(Boolean))].sort();
+  fillSelect('filter-year', years, '全部');
+  fillSelect('filter-solar', solars, '全部');
+  fillSelect('filter-species', sps, '全部');
+}
+function fillSelect(id, opts, ph) {
+  const el = document.getElementById(id); const cur = el.value;
+  el.innerHTML = `<option value="">${ph}</option>`;
+  opts.forEach(o => { const op = document.createElement('option'); op.value = o; op.textContent = o; el.appendChild(op); });
+  el.value = cur;
+}
+function clearInventoryFilter() {
+  ['filter-year','filter-solar','filter-species'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('filter-name').value = '';
+  renderInventoryTable();
+}
+function renderInventoryTable() {
+  const y = document.getElementById('filter-year').value;
+  const s = document.getElementById('filter-solar').value;
+  const sp = document.getElementById('filter-species').value;
+  const n = document.getElementById('filter-name').value.toLowerCase();
+  const items = db.inventory.filter(i =>
+    (!y||i.year===y) && (!s||i.solar===s) && (!sp||i.species===sp) && (!n||i.name.toLowerCase().includes(n))
+  );
+  const tbody = document.getElementById('inv-tbody');
+  const empty = document.getElementById('inv-empty');
+  if (!items.length) { tbody.innerHTML = ''; empty.style.display = ''; return; }
+  empty.style.display = 'none';
+  tbody.innerHTML = items.map(i => `<tr>
+    <td><strong>${i.name}</strong></td>
+    <td><span class="tag">${i.species||'—'}</span></td>
+    <td>${i.year||'—'}</td>
+    <td>${i.solar||'—'}</td>
+    <td>${gToDisplay(i.stockG, viewUnit)}</td>
+    <td>${i.priceJin!=null?'$'+i.priceJin:'—'}</td>
+    <td>${i.price100g!=null?'$'+i.price100g:'—'}</td>
+    <td>${i.price10g!=null?'$'+i.price10g:'—'}</td>
+    <td>${i.price1g!=null?'$'+i.price1g:'—'}</td>
+    <td><button class="btn btn-secondary btn-sm" onclick="openInvEditModal('${i.id}')">編輯</button> <button class="btn btn-danger btn-sm" onclick="deleteInventory('${i.id}')">刪除</button></td>
+  </tr>`).join('');
+}
+
+// ══════════════════════════════
+// SALE
+// ══════════════════════════════
+let saleMode = 'auto', autoQtyUnit = 'g', manualUnit = 'g';
+
+function setSaleMode(m) {
+  saleMode = m;
+  document.getElementById('sale-mode-auto').style.display = m==='auto' ? '' : 'none';
+  document.getElementById('sale-mode-manual').style.display = m==='manual' ? '' : 'none';
+  document.getElementById('mode-btn-auto').classList.toggle('active', m==='auto');
+  document.getElementById('mode-btn-manual').classList.toggle('active', m==='manual');
+}
+function setSaleNow() {
+  const now = new Date();
+  document.getElementById('sale-time').value = new Date(now - now.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+function populateSaleDropdowns() {
+  ['sale-tea','sale-manual-tea'].forEach(selId => {
+    const sel = document.getElementById(selId); const cur = sel.value;
+    sel.innerHTML = '<option value="">── 選擇茶品 ──</option>';
+    db.inventory.forEach(i => { const op = document.createElement('option'); op.value = i.id; op.textContent = `${i.name}${i.year?' ('+i.year+')':''}`; sel.appendChild(op); });
+    sel.value = cur;
+  });
+  const dl = document.getElementById('customer-datalist'); dl.innerHTML = '';
+  db.customers.forEach(c => { const op = document.createElement('option'); op.value = c.name; dl.appendChild(op); });
+}
+function onSaleTeaChange() {
+  const id = document.getElementById('sale-tea').value;
+  const info = document.getElementById('sale-tea-info');
+  const unitSel = document.getElementById('sale-unit');
+  unitSel.innerHTML = '<option value="">── 選擇單位 ──</option>';
+  ['sale-price','sale-price-base','sale-discount','sale-qty'].forEach(x => document.getElementById(x).value = '');
+  document.getElementById('sale-qty-convert').textContent = '';
+  if (!id) { info.classList.remove('show'); return; }
+  const tea = db.inventory.find(i => i.id === id);
+  if (!tea) return;
+  info.classList.add('show');
+  document.getElementById('sale-tea-detail').innerHTML =
+    `品種：${tea.species||'—'} ｜ 年份：${tea.year||'—'} ｜ 節氣：${tea.solar||'—'} ｜ 庫存：${gToDisplay(tea.stockG,'g')}`;
+  const umap = [
+    {l:'1斤(600g)', v:'jin', p:tea.priceJin},
+    {l:'100公克', v:'100g', p:tea.price100g},
+    {l:'10公克', v:'10g', p:tea.price10g},
+    {l:'1公克', v:'1g', p:tea.price1g}
+  ];
+  umap.filter(u => u.p != null).forEach(u => {
+    const op = document.createElement('option'); op.value = u.v; op.textContent = `${u.l} — $${u.p}`; unitSel.appendChild(op);
+  });
+}
+function setAutoQtyUnit(u) {
+  const el = document.getElementById('sale-qty'); const cur = parseFloat(el.value)||0;
+  if (cur>0) {
+    if (autoQtyUnit==='g' && u==='jin') el.value = (cur/600).toFixed(4);
+    else if (autoQtyUnit==='jin' && u==='g') el.value = (cur*600).toFixed(1);
+  }
+  autoQtyUnit = u;
+  document.getElementById('auto-qty-unit-g').classList.toggle('active', u==='g');
+  document.getElementById('auto-qty-unit-jin').classList.toggle('active', u==='jin');
+  calcSalePrice();
+}
+function calcSalePrice() {
+  const id = document.getElementById('sale-tea').value;
+  const unitVal = document.getElementById('sale-unit').value;
+  const qtyRaw = parseFloat(document.getElementById('sale-qty').value) || 0;
+  const baseEl = document.getElementById('sale-price-base');
+  const priceEl = document.getElementById('sale-price');
+  const convEl = document.getElementById('sale-qty-convert');
+  const discV = document.getElementById('sale-discount').value;
+
+  if (qtyRaw > 0) convEl.textContent = autoQtyUnit==='g' ? `= ${(qtyRaw/600).toFixed(4)} 斤` : `= ${(qtyRaw*600).toFixed(1)} 公克`;
+  else convEl.textContent = '';
+
+  if (!id || !unitVal) { baseEl.value=''; priceEl.value=''; return; }
+  const tea = db.inventory.find(i => i.id===id);
+  if (!tea) return;
+  const upm = { jin:{p:tea.priceJin,g:600}, '100g':{p:tea.price100g,g:100}, '10g':{p:tea.price10g,g:10}, '1g':{p:tea.price1g,g:1} };
+  const sel = upm[unitVal];
+  if (!sel||sel.p==null) { baseEl.value='未設定此單位售價'; priceEl.value=''; return; }
+  const ppg = sel.p / sel.g;
+  const totalG = autoQtyUnit==='g' ? qtyRaw : qtyRaw*600;
+  if (totalG > 0) {
+    const base = ppg * totalG;
+    baseEl.value = '$' + base.toFixed(0);
+    const disc = parseFloat(discV);
+    priceEl.value = '$' + (isNaN(disc) ? base : Math.max(0, base-disc)).toFixed(0);
+  } else { baseEl.value=''; priceEl.value=''; }
+}
+function setManualUnit(u) {
+  manualUnit = u;
+  document.getElementById('manual-unit-g').classList.toggle('active', u==='g');
+  document.getElementById('manual-unit-jin').classList.toggle('active', u==='jin');
+  calcManualConvert();
+}
+function onManualTeaChange() {
+  const id = document.getElementById('sale-manual-tea').value;
+  const info = document.getElementById('sale-manual-tea-info');
+  if (!id) { info.classList.remove('show'); return; }
+  const tea = db.inventory.find(i => i.id===id);
+  if (!tea) return;
+  info.classList.add('show');
+  document.getElementById('sale-manual-tea-detail').innerHTML =
+    `品種：${tea.species||'—'} ｜ 年份：${tea.year||'—'} ｜ 庫存：${gToDisplay(tea.stockG,'g')}`;
+}
+function calcManualConvert() {
+  const qty = parseFloat(document.getElementById('sale-manual-qty').value)||0;
+  const el = document.getElementById('manual-g-convert');
+  if (!qty) { el.textContent=''; return; }
+  el.textContent = manualUnit==='g' ? `= ${(qty/600).toFixed(4)} 斤` : `= ${(qty*600).toFixed(0)} 公克`;
+}
+function addSale() {
+  const time = document.getElementById('sale-time').value;
+  const customer = document.getElementById('sale-customer').value.trim();
+  const note = document.getElementById('sale-note').value.trim();
+  if (!time) { toast('請選擇販售時間'); return; }
+
+  if (saleMode === 'auto') {
+    const teaId = document.getElementById('sale-tea').value;
+    const unit = document.getElementById('sale-unit').value;
+    const qtyRaw = parseFloat(document.getElementById('sale-qty').value);
+    const price = parseFloat(document.getElementById('sale-price').value.replace('$',''));
+    const discV = document.getElementById('sale-discount').value;
+    const hasDiscount = discV !== '' && !isNaN(parseFloat(discV));
+    if (!teaId) { toast('請選擇茶葉品名'); return; }
+    if (!unit) { toast('請選擇計價單位'); return; }
+    if (!qtyRaw||qtyRaw<=0) { toast('請輸入販售量'); return; }
+    if (!price) { toast('售價有誤，請確認品項售價設定'); return; }
+    const tea = db.inventory.find(i => i.id===teaId);
+    const totalG = autoQtyUnit==='g' ? qtyRaw : qtyRaw*600;
+    db.sales.push({ id:uid(), time, customer, teaId, teaName:tea?tea.name:'已刪除', unit:autoQtyUnit, qty:qtyRaw, price, discount:hasDiscount, note, mode:'auto', stockG:totalG });
+    if (tea) tea.stockG = Math.max(0, tea.stockG - totalG);
+  } else {
+    const manualTeaId = document.getElementById('sale-manual-tea').value;
+    const qtyVal = parseFloat(document.getElementById('sale-manual-qty').value);
+    const priceVal = parseFloat(document.getElementById('sale-manual-price').value);
+    if (!manualTeaId) { toast('請選擇茶葉品名'); return; }
+    if (!qtyVal||qtyVal<=0) { toast('請輸入販售量'); return; }
+    if (!priceVal||priceVal<=0) { toast('請輸入銷售金額'); return; }
+    const tea = db.inventory.find(i => i.id===manualTeaId);
+    const gVal = manualUnit==='g' ? qtyVal : qtyVal*600;
+    db.sales.push({ id:uid(), time, customer, teaId:manualTeaId, teaName:tea?tea.name:'已刪除', unit:manualUnit, qty:qtyVal, price:priceVal, note, mode:'manual', stockG:gVal });
+    if (tea) tea.stockG = Math.max(0, tea.stockG - gVal);
+  }
+  saveDB(); toast('✅ 銷售記錄已新增'); clearSaleForm(); setSaleNow();
+}
+function clearSaleForm() {
+  ['sale-customer','sale-note','sale-tea','sale-qty','sale-price','sale-price-base','sale-discount'].forEach(x => document.getElementById(x).value='');
+  document.getElementById('sale-unit').innerHTML = '<option value="">── 選擇單位 ──</option>';
+  document.getElementById('sale-tea-info').classList.remove('show');
+  document.getElementById('sale-qty-convert').textContent = '';
+  autoQtyUnit = 'g';
+  document.getElementById('auto-qty-unit-g').classList.add('active');
+  document.getElementById('auto-qty-unit-jin').classList.remove('active');
+  ['sale-manual-tea','sale-manual-qty','sale-manual-price'].forEach(x => document.getElementById(x).value='');
+  document.getElementById('sale-manual-tea-info').classList.remove('show');
+  document.getElementById('manual-g-convert').textContent='';
+  manualUnit='g';
+  document.getElementById('manual-unit-g').classList.add('active');
+  document.getElementById('manual-unit-jin').classList.remove('active');
+}
+
+// ══════════════════════════════
+// CUSTOMER
+// ══════════════════════════════
+function addCustomer() {
+  const name = document.getElementById('cust-name').value.trim();
+  if (!name) { toast('請填寫客人姓名'); return; }
+  db.customers.push({
+    id:uid(), name,
+    phone: document.getElementById('cust-phone').value.trim(),
+    email: document.getElementById('cust-email').value.trim(),
+    other: document.getElementById('cust-other').value.trim(),
+    note: document.getElementById('cust-note').value.trim(),
+  });
+  saveDB(); toast('✅ 已新增客人：' + name); clearCustForm();
+}
+function clearCustForm() {
+  ['cust-name','cust-phone','cust-email','cust-other','cust-note'].forEach(id => document.getElementById(id).value='');
+}
+function deleteCustomer(id) {
+  if (!confirm('確定刪除此客人？')) return;
+  db.customers = db.customers.filter(c => c.id !== id);
+  saveDB(); renderCustomerTable(); toast('已刪除');
+}
+function renderCustomerTable() {
+  const kw = document.getElementById('cust-search').value.toLowerCase();
+  const custs = db.customers.filter(c => !kw || c.name.toLowerCase().includes(kw));
+  const tbody = document.getElementById('cust-tbody');
+  const empty = document.getElementById('cust-empty');
+  if (!custs.length) { tbody.innerHTML=''; empty.style.display=''; return; }
+  empty.style.display='none';
+  tbody.innerHTML = custs.map(c => {
+    const total = db.sales.filter(s => s.customer===c.name).reduce((a,s)=>a+s.price,0);
+    return `<tr>
+      <td><strong>${c.name}</strong><br><span style="font-size:0.75rem;color:var(--muted)">${c.phone||''}</span></td>
+      <td>${c.phone||'—'}</td>
+      <td><span class="badge badge-gold">$${total.toLocaleString()}</span></td>
+      <td style="max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${c.note||'—'}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-secondary btn-sm" onclick="showCustDetail('${c.id}')">記錄</button>
+        <button class="btn btn-sm" style="background:var(--gold-lt);color:var(--accent-dk);border:1px solid var(--border);" onclick="openCustEditModal('${c.id}')">編輯</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteCustomer('${c.id}')">刪</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+function showCustDetail(id) {
+  const cust = db.customers.find(c => c.id===id);
+  if (!cust) return;
+  const sales = db.sales.filter(s => s.customer===cust.name).sort((a,b) => b.time.localeCompare(a.time));
+  const card = document.getElementById('cust-detail');
+  card.style.display = 'block';
+  document.getElementById('cust-detail-title').textContent = `${cust.name} 的購買記錄`;
+  const tbody = document.getElementById('cust-detail-tbody');
+  if (!sales.length) { tbody.innerHTML='<tr><td colspan="5" class="empty-msg">尚無購買記錄</td></tr>'; }
+  else {
+    tbody.innerHTML = sales.map(s => {
+      const qty = `${s.qty}${s.unit==='jin'?'斤':'g'}`;
+      return `<tr>
+        <td style="white-space:nowrap;">${s.time.replace('T',' ').slice(0,16)}</td>
+        <td>${s.teaName}</td>
+        <td>${qty}</td>
+        <td>$${s.price.toLocaleString()}</td>
+        <td style="color:var(--muted);font-size:0.8rem;">${s.note||'—'}</td>
+      </tr>`;
+    }).join('');
+  }
+  const total = sales.reduce((a,s)=>a+s.price,0);
+  document.getElementById('cust-detail-total').textContent = `累計消費：$${total.toLocaleString()}`;
+  card.scrollIntoView({ behavior:'smooth' });
+}
+// ══════════════════════════════
+// INVENTORY EDIT MODAL
+// ══════════════════════════════
+let editInvUnit = 'g';
+function openInvEditModal(id) {
+  const inv = db.inventory.find(i => i.id === id);
+  if (!inv) return;
+  document.getElementById('edit-inv-id').value = inv.id;
+  document.getElementById('edit-inv-year').value = inv.year || '';
+  document.getElementById('edit-inv-solar').value = inv.solar || '';
+  document.getElementById('edit-inv-species').value = inv.species || '';
+  document.getElementById('edit-inv-name').value = inv.name;
+  document.getElementById('edit-inv-stock-val').value = inv.stockG;
+  document.getElementById('edit-price-jin').value = inv.priceJin ?? '';
+  document.getElementById('edit-price-100g').value = inv.price100g ?? '';
+  document.getElementById('edit-price-10g').value = inv.price10g ?? '';
+  document.getElementById('edit-price-1g').value = inv.price1g ?? '';
+  editInvUnit = 'g';
+  document.getElementById('edit-inv-unit-g').classList.add('active');
+  document.getElementById('edit-inv-unit-jin').classList.remove('active');
+  updateEditInvConvert();
+  document.getElementById('inv-edit-modal').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+function closeInvEditModal() {
+  document.getElementById('inv-edit-modal').classList.remove('show');
+  document.body.style.overflow = '';
+}
+function setEditInvUnit(u) {
+  const el = document.getElementById('edit-inv-stock-val');
+  const cur = parseFloat(el.value) || 0;
+  if (cur > 0) {
+    if (editInvUnit === 'g' && u === 'jin') el.value = (cur / 600).toFixed(4);
+    else if (editInvUnit === 'jin' && u === 'g') el.value = (cur * 600).toFixed(1);
+  }
+  editInvUnit = u;
+  document.getElementById('edit-inv-unit-g').classList.toggle('active', u === 'g');
+  document.getElementById('edit-inv-unit-jin').classList.toggle('active', u === 'jin');
+  updateEditInvConvert();
+}
+function updateEditInvConvert() {
+  const val = parseFloat(document.getElementById('edit-inv-stock-val').value) || 0;
+  const el = document.getElementById('edit-inv-convert');
+  if (!val) { el.textContent = ''; return; }
+  el.textContent = editInvUnit === 'g' ? `= ${(val/600).toFixed(3)} 斤` : `= ${(val*600).toFixed(0)} 公克`;
+}
+function saveInvEdit() {
+  const id = document.getElementById('edit-inv-id').value;
+  const name = document.getElementById('edit-inv-name').value.trim();
+  if (!name) { toast('請填寫茶葉品名'); return; }
+  const stockVal = parseFloat(document.getElementById('edit-inv-stock-val').value);
+  if (isNaN(stockVal) || stockVal < 0) { toast('請填寫有效庫存量'); return; }
+  const inv = db.inventory.find(i => i.id === id);
+  if (!inv) return;
+  const oldName = inv.name;
+  inv.year = document.getElementById('edit-inv-year').value.trim();
+  inv.solar = document.getElementById('edit-inv-solar').value;
+  inv.species = document.getElementById('edit-inv-species').value.trim();
+  inv.name = name;
+  inv.stockG = editInvUnit === 'g' ? stockVal : stockVal * 600;
+  inv.priceJin = parseFloat(document.getElementById('edit-price-jin').value) || null;
+  inv.price100g = parseFloat(document.getElementById('edit-price-100g').value) || null;
+  inv.price10g = parseFloat(document.getElementById('edit-price-10g').value) || null;
+  inv.price1g = parseFloat(document.getElementById('edit-price-1g').value) || null;
+  if (oldName !== name) {
+    db.sales.forEach(s => { if (s.teaName === oldName) s.teaName = name; });
+  }
+  saveDB();
+  closeInvEditModal();
+  renderInventoryTable();
+  toast('✅ 庫存資料已更新');
+}
+
+// ══════════════════════════════
+// CUSTOMER EDIT MODAL
+// ══════════════════════════════
+function openCustEditModal(id) {
+  const cust = db.customers.find(c => c.id === id);
+  if (!cust) return;
+  document.getElementById('edit-cust-id').value = cust.id;
+  document.getElementById('edit-cust-name').value = cust.name;
+  document.getElementById('edit-cust-phone').value = cust.phone || '';
+  document.getElementById('edit-cust-email').value = cust.email || '';
+  document.getElementById('edit-cust-other').value = cust.other || '';
+  document.getElementById('edit-cust-note').value = cust.note || '';
+  document.getElementById('cust-edit-modal').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+function closeCustEditModal() {
+  document.getElementById('cust-edit-modal').classList.remove('show');
+  document.body.style.overflow = '';
+}
+function saveCustEdit() {
+  const id = document.getElementById('edit-cust-id').value;
+  const name = document.getElementById('edit-cust-name').value.trim();
+  if (!name) { toast('姓名不可為空'); return; }
+  const cust = db.customers.find(c => c.id === id);
+  if (!cust) return;
+  const oldName = cust.name;
+  cust.name = name;
+  cust.phone = document.getElementById('edit-cust-phone').value.trim();
+  cust.email = document.getElementById('edit-cust-email').value.trim();
+  cust.other = document.getElementById('edit-cust-other').value.trim();
+  cust.note = document.getElementById('edit-cust-note').value.trim();
+  if (oldName !== name) {
+    db.sales.forEach(s => { if (s.customer === oldName) s.customer = name; });
+  }
+  saveDB();
+  closeCustEditModal();
+  renderCustomerTable();
+  toast('✅ 客人資料已更新');
+}
+
+// ══════════════════════════════
+// INCOME
+// ══════════════════════════════
+function populateIncomeFilters() {
+  const years = [...new Set(db.sales.map(s => s.time.slice(0,4)).filter(Boolean))].sort();
+  const teas = [...new Set(db.sales.map(s => s.teaName).filter(Boolean))].sort();
+  fillSelect('inc-year', years, '全部');
+  fillSelect('inc-tea', teas, '全部');
+}
+function clearIncomeFilter() {
+  ['inc-year','inc-month','inc-tea'].forEach(id => document.getElementById(id).value='');
+  renderIncome();
+}
+function renderIncome() {
+  const y = document.getElementById('inc-year').value;
+  const m = document.getElementById('inc-month').value;
+  const t = document.getElementById('inc-tea').value;
+  const items = db.sales.filter(s =>
+    (!y||s.time.slice(0,4)===y) && (!m||parseInt(s.time.slice(5,7))===parseInt(m)) && (!t||s.teaName===t)
+  ).sort((a,b) => b.time.localeCompare(a.time));
+  const tbody = document.getElementById('income-tbody');
+  const empty = document.getElementById('income-empty');
+  const stats = document.getElementById('income-stats');
+  if (!items.length) { tbody.innerHTML=''; empty.style.display=''; stats.innerHTML=''; return; }
+  empty.style.display='none';
+  const total = items.reduce((a,s)=>a+s.price,0);
+  const byTea = {}; items.forEach(s => { byTea[s.teaName]=(byTea[s.teaName]||0)+s.price; });
+  const top = Object.entries(byTea).sort((a,b)=>b[1]-a[1])[0];
+  stats.innerHTML = `
+    <div class="stat-card"><div class="l">總收入</div><div class="v">$${total.toLocaleString()}</div></div>
+    <div class="stat-card"><div class="l">銷售筆數</div><div class="v">${items.length} 筆</div></div>
+    <div class="stat-card"><div class="l">最熱銷</div><div class="v" style="font-size:0.9rem;">${top?top[0]:'—'}</div></div>
+    <div class="stat-card"><div class="l">平均客單</div><div class="v">$${Math.round(total/items.length).toLocaleString()}</div></div>
+  `;
+  tbody.innerHTML = items.map(s => {
+    const qty = s.mode==='manual' ? `${s.qty}${s.unit==='jin'?'斤':'g'}` : `${s.qty}${s.unit==='jin'?'斤':'g'}`;
+    return `<tr>
+      <td style="white-space:nowrap;">${s.time.replace('T',' ').slice(0,16)}</td>
+      <td>${s.customer||'<i style="color:var(--muted)">未記錄</i>'}</td>
+      <td><span class="tag">${s.teaName}</span></td>
+      <td>${qty}</td>
+      <td>$${s.price.toLocaleString()}</td>
+      <td>${s.discount?'<span class="badge badge-red">折</span>':'—'}</td>
+      <td style="color:var(--muted);font-size:0.8rem;">${s.note||'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ══════════════════════════════
+// EXPORT / IMPORT
+// ══════════════════════════════
+let importMode = 'merge';
+function setImportMode(m) {
+  importMode = m;
+  document.getElementById('import-mode-merge').classList.toggle('active', m==='merge');
+  document.getElementById('import-mode-replace').classList.toggle('active', m==='replace');
+}
+function buildWorkbook() {
+  const wb = XLSX.utils.book_new();
+  const invRows = db.inventory.map(i => ({ 'ID':i.id,'品名':i.name,'品種':i.species||'','年份':i.year||'','節氣':i.solar||'','庫存(公克)':i.stockG,'售價/斤':i.priceJin??'','售價/100g':i.price100g??'','售價/10g':i.price10g??'','售價/1g':i.price1g??'' }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(invRows.length?invRows:[{}]), '庫存');
+  const saleRows = db.sales.map(s => ({ 'ID':s.id,'時間':s.time,'客人':s.customer||'','茶品ID':s.teaId||'','茶品名稱':s.teaName,'單位':s.unit,'數量':s.qty,'金額':s.price,'有折扣':s.discount?'是':'否','備註':s.note||'','模式':s.mode||'auto','扣庫存(公克)':s.stockG||0 }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(saleRows.length?saleRows:[{}]), '銷售記錄');
+  const custRows = db.customers.map(c => ({ 'ID':c.id,'姓名':c.name,'電話':c.phone||'','Email':c.email||'','其他聯絡':c.other||'','備註':c.note||'' }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(custRows.length?custRows:[{}]), '客人名單');
+  return wb;
+}
+function exportExcel() {
+  const wb = buildWorkbook();
+  XLSX.writeFile(wb, `茶葉管理_${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast('✅ Excel 已下載');
+}
+function sendMail() {
+  exportExcel();
+  const to = encodeURIComponent(document.getElementById('mail-to').value.trim());
+  const subject = encodeURIComponent(document.getElementById('mail-subject').value.trim()||'茶葉庫存與銷售資料');
+  const body = encodeURIComponent(document.getElementById('mail-body').value.trim()+'\n\n（請將剛才下載的 Excel 手動附加至此郵件）');
+  setTimeout(()=>{ window.location.href=`mailto:${to}?subject=${subject}&body=${body}`; }, 400);
+}
+function importExcel() {
+  const file = document.getElementById('import-file').files[0];
+  const res = document.getElementById('import-result');
+  if (!file) { res.innerHTML='<span style="color:var(--danger)">請先選擇 Excel 檔案</span>'; return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, {type:'array'});
+      const gs = name => { const ws=wb.Sheets[name]; return ws?XLSX.utils.sheet_to_json(ws):[]; };
+      const pi = r => ({ id:r['ID']||uid(), name:r['品名']||'', species:r['品種']||'', year:String(r['年份']||''), solar:r['節氣']||'', stockG:parseFloat(r['庫存(公克)'])||0, priceJin:r['售價/斤']!==''&&r['售價/斤']!=null?parseFloat(r['售價/斤']):null, price100g:r['售價/100g']!==''&&r['售價/100g']!=null?parseFloat(r['售價/100g']):null, price10g:r['售價/10g']!==''&&r['售價/10g']!=null?parseFloat(r['售價/10g']):null, price1g:r['售價/1g']!==''&&r['售價/1g']!=null?parseFloat(r['售價/1g']):null });
+      const ps = r => ({ id:r['ID']||uid(), time:r['時間']||'', customer:r['客人']||'', teaId:r['茶品ID']||null, teaName:r['茶品名稱']||'', unit:r['單位']||'g', qty:parseFloat(r['數量'])||0, price:parseFloat(r['金額'])||0, discount:r['有折扣']==='是', note:r['備註']||'', mode:r['模式']||'auto', stockG:parseFloat(r['扣庫存(公克)'])||0 });
+      const pc = r => ({ id:r['ID']||uid(), name:r['姓名']||'', phone:r['電話']||'', email:r['Email']||'', other:r['其他聯絡']||'', note:r['備註']||'' });
+      if (importMode==='replace') {
+        db.inventory=gs('庫存').map(pi); db.sales=gs('銷售記錄').map(ps); db.customers=gs('客人名單').map(pc);
+      } else {
+        const merge = (ex, inc, p) => { const m={}; ex.forEach(x=>m[x.id]=x); inc.forEach(r=>{const v=p(r);m[v.id]=v;}); return Object.values(m); };
+        db.inventory=merge(db.inventory,gs('庫存'),pi);
+        db.sales=merge(db.sales,gs('銷售記錄'),ps);
+        db.customers=merge(db.customers,gs('客人名單'),pc);
+      }
+      saveDB();
+      res.innerHTML=`<span style="color:var(--accent-dk)">✅ 匯入成功！庫存 ${db.inventory.length} 筆、銷售 ${db.sales.length} 筆、客人 ${db.customers.length} 筆</span>`;
+      document.getElementById('import-file').value='';
+      toast('✅ 資料匯入完成');
+      updateHomeStats();
+    } catch(err) { res.innerHTML=`<span style="color:var(--danger)">❌ 匯入失敗：${err.message}</span>`; }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ══════════════════════════════
+// INIT
+// ══════════════════════════════
+loadDB();
+if (!db.inventory.length) {
+  db.inventory = [
+    { id:uid(), year:'2024', solar:'清明', species:'烏龍', name:'阿里山高山烏龍', stockG:3000, priceJin:1800, price100g:320, price10g:35, price1g:null },
+    { id:uid(), year:'2023', solar:'穀雨', species:'紅茶', name:'日月潭紅玉', stockG:1800, priceJin:1500, price100g:260, price10g:null, price1g:null },
+    { id:uid(), year:'2024', solar:'冬至', species:'綠茶', name:'三峽碧螺春', stockG:1200, priceJin:null, price100g:180, price10g:20, price1g:2 },
+  ];
+  db.customers = [
+    { id:uid(), name:'陳小明', phone:'0912-345678', email:'chen@email.com', other:'', note:'喜歡高山茶' },
+    { id:uid(), name:'林美玲', phone:'0923-456789', email:'', other:'LINE: meilin88', note:'' },
+  ];
+  saveDB();
+}
+updateHomeStats();
+</script>
+</body>
+</html>
